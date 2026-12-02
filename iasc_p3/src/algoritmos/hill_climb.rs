@@ -3,19 +3,17 @@ use crate::ambiente::{Estado, Problema};
 pub fn hill_climb<E: Estado>(problema: &impl Problema<E>) -> E {
     let mut estado = problema.estado_inicial();
     let mut valor_estado = f64::NEG_INFINITY;
-    println!("estado inicial: {estado:?}");
 
     loop {
-        let sucessores = problema.sucessores(estado);
+        let sucessores = problema.sucessores(&estado);
         let novo_estado = sucessores
             .into_iter()
-            .max_by(|a, b| problema.avaliar(*a).total_cmp(&problema.avaliar(*b)));
+            .max_by(|a, b| problema.avaliar(a).total_cmp(&problema.avaliar(b)));
 
         match novo_estado {
-            Some(e) if problema.avaliar(e) > valor_estado => {
+            Some(e) if problema.avaliar(&e) > valor_estado => {
+                valor_estado = problema.avaliar(&e);
                 estado = e;
-                valor_estado = problema.avaliar(e);
-                println!("novo estado: {estado:?} - valor: {valor_estado:?}")
             }
             _ => break,
         }
@@ -24,13 +22,45 @@ pub fn hill_climb<E: Estado>(problema: &impl Problema<E>) -> E {
     return estado;
 }
 
+#[derive(Debug, Clone)]
+pub struct HCStats<E: Estado> {
+    pub seq_estados: Vec<E>,
+}
+
+pub fn hill_climb_with_stats<E: Estado>(problema: &impl Problema<E>) -> (E, HCStats<E>) {
+    let mut stats = HCStats {
+        seq_estados: Vec::new(),
+    };
+
+    let mut estado = problema.estado_inicial();
+    let mut valor_estado = f64::NEG_INFINITY;
+
+    loop {
+        stats.seq_estados.push(estado.clone());
+        let sucessores = problema.sucessores(&estado);
+        let novo_estado = sucessores
+            .into_iter()
+            .max_by(|a, b| problema.avaliar(a).total_cmp(&problema.avaliar(b)));
+
+        match novo_estado {
+            Some(e) if problema.avaliar(&e) > valor_estado => {
+                valor_estado = problema.avaliar(&e);
+                estado = e;
+            }
+            _ => break,
+        }
+    }
+
+    return (estado, stats);
+}
+
 #[cfg(test)]
 mod hill_climb_tests {
     use super::*;
 
     #[test]
     fn grelha_2d() {
-        #[derive(Debug, PartialEq, Clone, Copy)]
+        #[derive(Debug, PartialEq, Clone)]
         struct Grelha2dEstado {
             pub x: u64,
             pub y: u64,
@@ -56,7 +86,7 @@ mod hill_climb_tests {
                 }
             }
 
-            fn sucessores(&self, estado: Grelha2dEstado) -> Vec<Grelha2dEstado> {
+            fn sucessores(&self, estado: &Grelha2dEstado) -> Vec<Grelha2dEstado> {
                 let mut sucessores: Vec<Grelha2dEstado> = Vec::new();
 
                 for x in (estado.x as i64 - 1)..=(estado.x as i64 + 1) {
@@ -83,7 +113,7 @@ mod hill_climb_tests {
                 sucessores
             }
 
-            fn avaliar(&self, estado: Grelha2dEstado) -> f64 {
+            fn avaliar(&self, estado: &Grelha2dEstado) -> f64 {
                 let dist_x = self.meta.x.abs_diff(estado.x) as f64;
                 let dist_y = self.meta.y.abs_diff(estado.y) as f64;
                 let dist = (dist_x.powi(2) + dist_y.powi(2)).sqrt();
@@ -91,8 +121,8 @@ mod hill_climb_tests {
                 self.meta_valor - dist
             }
 
-            fn solucao(&self, estado: Grelha2dEstado) -> bool {
-                self.meta == estado
+            fn solucao(&self, estado: &Grelha2dEstado) -> bool {
+                self.meta == *estado
             }
         }
 
@@ -108,6 +138,10 @@ mod hill_climb_tests {
         };
 
         let estado_final = hill_climb(&prob);
-        assert!(prob.solucao(estado_final))
+        assert!(prob.solucao(&estado_final));
+
+        let (estado_final_stats, stats) = hill_climb_with_stats(&prob);
+        assert!(prob.solucao(&estado_final_stats));
+        assert!(!stats.seq_estados.is_empty());
     }
 }

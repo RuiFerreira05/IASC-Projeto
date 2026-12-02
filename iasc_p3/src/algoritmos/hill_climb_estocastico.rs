@@ -5,20 +5,18 @@ use crate::ambiente::{Estado, Problema};
 pub fn hill_climb_estocastico<E: Estado>(problema: &impl Problema<E>) -> E {
     let mut estado = problema.estado_inicial();
     let mut valor_estado = f64::NEG_INFINITY;
-    println!("estado inicial: {estado:?}");
 
     loop {
-        let sucessores = problema.sucessores(estado);
+        let sucessores = problema.sucessores(&estado);
         let sucessores_validos = sucessores
             .into_iter()
-            .filter(|e| problema.avaliar(*e) > valor_estado)
+            .filter(|e| problema.avaliar(e) > valor_estado)
             .collect::<Vec<E>>();
         let novo_estado = sucessores_validos.choose(&mut rand::rng());
         match novo_estado {
             Some(e) => {
-                estado = *e;
-                valor_estado = problema.avaliar(*e);
-                println!("novo estado: {estado:?} - valor: {valor_estado:?}");
+                estado = e.clone();
+                valor_estado = problema.avaliar(&estado);
             }
             _ => break,
         };
@@ -27,13 +25,52 @@ pub fn hill_climb_estocastico<E: Estado>(problema: &impl Problema<E>) -> E {
     return estado;
 }
 
+#[derive(Debug, Clone)]
+pub struct HCEStats<E: Estado> {
+    pub seq_estados: Vec<E>,
+    pub n_sucessores_validos: Vec<usize>,
+}
+
+pub fn hill_climb_estocastico_with_stats<E: Estado>(
+    problema: &impl Problema<E>,
+) -> (E, HCEStats<E>) {
+    let mut stats = HCEStats {
+        seq_estados: vec![],
+        n_sucessores_validos: vec![],
+    };
+
+    let mut estado = problema.estado_inicial();
+    let mut valor_estado = f64::NEG_INFINITY;
+
+    loop {
+        stats.seq_estados.push(estado.clone());
+        let sucessores = problema.sucessores(&estado);
+        let sucessores_validos = sucessores
+            .into_iter()
+            .filter(|e| problema.avaliar(e) > valor_estado)
+            .collect::<Vec<E>>();
+        stats.n_sucessores_validos.push(sucessores_validos.len());
+
+        let novo_estado = sucessores_validos.choose(&mut rand::rng());
+        match novo_estado {
+            Some(e) => {
+                estado = e.clone();
+                valor_estado = problema.avaliar(&estado);
+            }
+            _ => break,
+        };
+    }
+
+    return (estado, stats);
+}
+
 #[cfg(test)]
 mod hill_climb_estocastico_tests {
     use super::*;
 
     #[test]
     fn grelha_2d() {
-        #[derive(Debug, PartialEq, Clone, Copy)]
+        #[derive(Debug, PartialEq, Clone)]
         struct Grelha2dEstado {
             pub x: u64,
             pub y: u64,
@@ -59,7 +96,7 @@ mod hill_climb_estocastico_tests {
                 }
             }
 
-            fn sucessores(&self, estado: Grelha2dEstado) -> Vec<Grelha2dEstado> {
+            fn sucessores(&self, estado: &Grelha2dEstado) -> Vec<Grelha2dEstado> {
                 let mut sucessores: Vec<Grelha2dEstado> = Vec::new();
 
                 for x in (estado.x as i64 - 1)..=(estado.x as i64 + 1) {
@@ -86,7 +123,7 @@ mod hill_climb_estocastico_tests {
                 sucessores
             }
 
-            fn avaliar(&self, estado: Grelha2dEstado) -> f64 {
+            fn avaliar(&self, estado: &Grelha2dEstado) -> f64 {
                 let dist_x = self.meta.x.abs_diff(estado.x) as f64;
                 let dist_y = self.meta.y.abs_diff(estado.y) as f64;
                 let dist = (dist_x.powi(2) + dist_y.powi(2)).sqrt();
@@ -94,8 +131,8 @@ mod hill_climb_estocastico_tests {
                 self.meta_valor - dist
             }
 
-            fn solucao(&self, estado: Grelha2dEstado) -> bool {
-                self.meta == estado
+            fn solucao(&self, estado: &Grelha2dEstado) -> bool {
+                self.meta == *estado
             }
         }
 
@@ -111,6 +148,11 @@ mod hill_climb_estocastico_tests {
         };
 
         let estado_final = hill_climb_estocastico(&prob);
-        assert!(prob.solucao(estado_final))
+        assert!(prob.solucao(&estado_final));
+
+        let (estado_final_stats, stats) = hill_climb_estocastico_with_stats(&prob);
+        assert!(prob.solucao(&estado_final_stats));
+        assert!(!stats.seq_estados.is_empty());
+        assert_eq!(stats.n_sucessores_validos.len(), stats.seq_estados.len());
     }
 }
