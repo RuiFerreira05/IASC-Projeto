@@ -1,5 +1,32 @@
+/*!
+Implementação do algoritmo de procura local Hill Climbing padrão (Steepest-Ascent Hill Climbing).
+
+Fundamentação Teórica:
+
+O Hill Climbing (subida de colina) é um algoritmo de otimização local guloso (greedy) que procura
+maximizar a função objetivo f(s) movendo-se iterativamente na direção de maior crescimento imediato:
+
+1. Inicializa o estado corrente: s <- estado_inicial().
+2. Em cada iteração, gera toda a vizinhança N(s) e identifica o sucessor ótimo local:
+   s' = argmax_{x in N(s)} f(x)
+3. Se f(s') > f(s) (melhoria estrita), transita para s <- s'.
+4. Caso contrário, nenhum vizinho melhora o estado atual, pelo que o algoritmo termina num ótimo local
+   (ou global) e retorna s.
+
+Propriedades:
+- Memória: O(1) além da geração da vizinhança instantânea (não mantém histórico de caminhos).
+- Completude: Não garantida; pode estagnar em máximos locais, planícies (plateaus) ou cristas (ridges).
+*/
+
 use crate::ambiente::{Estado, Problema};
 
+/**
+Executa o algoritmo Hill Climbing padrão (Steepest-Ascent) sobre o problema fornecido.
+
+Em cada passo, avalia todos os sucessores do estado corrente e avança para aquele que apresenta
+o maior valor segundo avaliar, desde que supere estritamente o valor do estado atual.
+Termina quando não existir nenhum sucessor com melhoria estrita, retornando o máximo local atingido.
+*/
 pub fn hill_climb<E: Estado>(problema: &impl Problema<E>) -> E {
     let mut estado = problema.estado_inicial();
     let mut valor_estado = f64::NEG_INFINITY;
@@ -22,11 +49,22 @@ pub fn hill_climb<E: Estado>(problema: &impl Problema<E>) -> E {
     return estado;
 }
 
+/**
+Estrutura de estatísticas recolhidas durante a execução de hill_climb_with_stats.
+*/
 #[derive(Debug, Clone)]
 pub struct HCStats<E: Estado> {
+    /// Sequência ordenada de estados visitados desde o estado inicial até ao ótimo local final.
+    /// O número de iterações realizadas corresponde a seq_estados.len().
     pub seq_estados: Vec<E>,
 }
 
+/**
+Executa o algoritmo Hill Climbing padrão registando a trajetória de estados percorrida.
+
+Apresenta comportamento idêntico a hill_climb, retornando o tuplo (estado_final, stats),
+onde stats contém a sequência completa de estados visitados em HCStats.
+*/
 pub fn hill_climb_with_stats<E: Estado>(problema: &impl Problema<E>) -> (E, HCStats<E>) {
     let mut stats = HCStats {
         seq_estados: Vec::new(),

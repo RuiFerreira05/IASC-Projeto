@@ -1,7 +1,32 @@
+/*!
+Implementação do algoritmo Hill Climbing Estocástico Único (First-Choice Hill Climbing).
+
+Fundamentação Teórica:
+
+Em problemas com fatores de ramificação elevados (muitos vizinhos por estado), avaliar toda a
+vizinhança N(s) em cada iteração pode ser computacionalmente proibitivo. O First-Choice
+Hill Climbing (aqui designado HCE Único) otimiza este processo:
+
+1. Gera os sucessores N(s) e baralha-os aleatoriamente (shuffle) para garantir ausência de viés na ordem de geração.
+2. Avalia sequencialmente os sucessores baralhados e transita imediatamente para o primeiro
+   sucessor s' que satisfaça f(s') > f(s), sem avaliar os restantes vizinhos.
+3. Caso nenhum sucessor na vizinhança melhore o estado atual, termina no ótimo local atingido.
+
+Propriedades:
+- Eficiência por iteração: Reduz significativamente o número de chamadas à função avaliar
+  quando existem muitos vizinhos melhorantes, mantendo a natureza estocástica da escolha.
+*/
+
 use rand::seq::SliceRandom;
 
 use crate::ambiente::{Estado, Problema};
 
+/**
+Executa o algoritmo Hill Climbing Estocástico Único (First-Choice) sobre o problema fornecido.
+
+Baralha os sucessores do estado corrente e avança imediatamente para o primeiro sucessor encontrado
+com avaliação estritamente superior à atual. Termina quando nenhum sucessor apresenta melhoria.
+*/
 pub fn hce_unico<E: Estado>(problema: &impl Problema<E>) -> E {
     let mut estado = problema.estado_inicial();
     let mut valor_estado = f64::NEG_INFINITY;
@@ -28,12 +53,23 @@ pub fn hce_unico<E: Estado>(problema: &impl Problema<E>) -> E {
     return estado;
 }
 
+/**
+Estrutura de estatísticas recolhidas durante a execução de hce_unico_with_stats.
+*/
 #[derive(Debug, Clone)]
 pub struct HCEUnicoStats<E: Estado> {
+    /// Sequência ordenada de estados visitados durante a procura.
     pub seq_estados: Vec<E>,
+    /// Número total de chamadas efetuadas à função de avaliação avaliar na pesquisa de sucessores melhorantes.
     pub n_avaliacoes: u32,
 }
 
+/**
+Executa o algoritmo Hill Climbing Estocástico Único registando estatísticas de execução.
+
+Apresenta comportamento idêntico a hce_unico, retornando o tuplo (estado_final, stats),
+onde stats contabiliza a sequência de estados visitados e o total de avaliações realizadas em HCEUnicoStats.
+*/
 pub fn hce_unico_with_stats<E: Estado>(problema: &impl Problema<E>) -> (E, HCEUnicoStats<E>) {
     let mut stats = HCEUnicoStats {
         seq_estados: vec![],

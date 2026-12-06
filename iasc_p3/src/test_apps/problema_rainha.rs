@@ -1,3 +1,18 @@
+/*!
+Formulação e execução do Problema das N-Rainhas (N-Queens Problem) como problema de procura local.
+
+Formulação do Problema:
+
+Num tabuleiro de dimensões max_x x max_y, posicionam-se max_x rainhas (uma por coluna):
+- Estado: Vetor de comprimento max_x, onde o índice representa a coluna x e o valor
+  armazenado representa a linha y in [0, max_y) da respetiva rainha.
+  Esta representação garante por construção a ausência de colisões verticais (mesma coluna).
+- Vizinhança (Sucessores): Todos os estados obtidos movendo uma única rainha para uma linha
+  distinta na sua própria coluna, gerando max_x * (max_y - 1) sucessores.
+- Função de Avaliação: f(s) = -(colisões horizontais + colisões diagonais + colisões antidiagonais),
+  contabilizando todos os pares de rainhas que se atacam mutuamente. O ótimo global corresponde a f(s) = 0.
+*/
+
 use std::collections::HashMap;
 
 use crate::{
@@ -13,14 +28,32 @@ use crate::{
     ambiente::{Estado, Problema},
 };
 
+/**
+Seletor do algoritmo de procura local a executar sobre o Problema das N-Rainhas.
+*/
 pub enum Algoritmos {
+    /// Hill Climbing padrão (Steepest-Ascent).
     HillClimb,
+    /// Hill Climbing Estocástico (escolha uniforme entre todos os sucessores melhorantes).
     HillClimbEstocastico,
+    /// Hill Climbing Estocástico Único (First-Choice).
     HCEUnico,
+    /// Hill Climbing com Reinício Aleatório, parametrizado pelo número máximo de reinícios max_reinicios.
     HillClimbRestart(u32),
+    /// Simulated Annealing, parametrizado pela função de temperatura f_T: fn(u32) -> f64 e pelo limite de iterações t_max.
     SimulatedAnnealing(fn(u32) -> f64, u32),
 }
 
+/**
+Executa o algoritmo selecionado sobre uma instância do Problema das N-Rainhas e imprime os resultados.
+
+Parâmetros:
+- algoritmo: Estratégia de procura local (Algoritmos) e respetivos hiperparâmetros.
+- max_x: Número de colunas (e de rainhas) do tabuleiro.
+- max_y: Número de linhas do tabuleiro.
+- mostrar_tabuleiro: Se true, desenha a representação ASCII do tabuleiro final no terminal.
+- stats: Se true, executa a variante *_with_stats e imprime o resumo das métricas recolhidas.
+*/
 pub fn problema_rainha(
     algoritmo: Algoritmos,
     max_x: u32,

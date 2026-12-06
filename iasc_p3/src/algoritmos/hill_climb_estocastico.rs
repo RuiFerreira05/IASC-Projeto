@@ -1,7 +1,34 @@
+/*!
+Implementação do algoritmo Hill Climbing Estocástico (Stochastic Hill Climbing).
+
+Fundamentação Teórica:
+
+Ao contrário do Hill Climbing padrão (que escolhe deterministicamente o melhor vizinho), o
+Hill Climbing Estocástico seleciona aleatoriamente o próximo estado de entre todos os sucessores
+que representam uma melhoria estrita em relação ao estado atual:
+
+  N+(s) = { s' in N(s) | f(s') > f(s) }
+
+1. Gera todos os sucessores N(s) e filtra o subconjunto melhorante N+(s).
+2. Seleciona um sucessor s' em N+(s) com distribuição uniforme.
+3. Repete até que N+(s) seja vazio, retornando o ótimo local encontrado.
+
+Propriedades:
+- Embora convirja geralmente mais devagar que a subida mais íngreme (steepest ascent), a escolha
+  aleatória entre movimentos ascendentes permite explorar diferentes trajetórias e, em certas topologias,
+  alcançar melhores ótimos locais do que a versão puramente determinista.
+*/
+
 use rand::seq::IndexedRandom;
 
 use crate::ambiente::{Estado, Problema};
 
+/**
+Executa o algoritmo Hill Climbing Estocástico sobre o problema fornecido.
+
+Filtra os sucessores que melhoram estritamente a avaliação atual e escolhe um deles de forma
+aleatória uniforme em cada iteração. Termina quando nenhum sucessor apresenta melhoria estrita.
+*/
 pub fn hill_climb_estocastico<E: Estado>(problema: &impl Problema<E>) -> E {
     let mut estado = problema.estado_inicial();
     let mut valor_estado = f64::NEG_INFINITY;
@@ -25,12 +52,24 @@ pub fn hill_climb_estocastico<E: Estado>(problema: &impl Problema<E>) -> E {
     return estado;
 }
 
+/**
+Estrutura de estatísticas recolhidas durante a execução de hill_climb_estocastico_with_stats.
+*/
 #[derive(Debug, Clone)]
 pub struct HCEStats<E: Estado> {
+    /// Sequência ordenada de estados visitados durante a procura.
     pub seq_estados: Vec<E>,
+    /// Número de sucessores válidos (com melhoria estrita) disponíveis em cada iteração.
     pub n_sucessores_validos: Vec<usize>,
 }
 
+/**
+Executa o algoritmo Hill Climbing Estocástico registando estatísticas de execução.
+
+Apresenta comportamento idêntico a hill_climb_estocastico, retornando o tuplo
+(estado_final, stats) com a trajetória de estados e a contagem de sucessores melhorantes
+por iteração em HCEStats.
+*/
 pub fn hill_climb_estocastico_with_stats<E: Estado>(
     problema: &impl Problema<E>,
 ) -> (E, HCEStats<E>) {

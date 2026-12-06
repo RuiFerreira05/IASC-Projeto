@@ -1,8 +1,36 @@
+/*!
+Implementação do algoritmo Hill Climbing com Reinício Aleatório (Random-Restart Hill Climbing).
+
+Fundamentação Teórica:
+
+Como o Hill Climbing padrão é vulnerável a ótimos locais, uma estratégia clássica de diversificação
+consiste em executar múltiplas procuras locais independentes a partir de novos estados iniciais
+gerados aleatoriamente ("se à primeira não tiver sucesso, tente novamente"):
+
+1. Executa uma subida inicial com hill_climb.
+2. Durante até max_reinicios iterações:
+   - Executa uma nova subida independente a partir de estado_inicial.
+   - Se o estado resultante satisfizer solucao, interrompe de imediato e retorna a solução.
+   - Caso contrário, guarda-o se a sua avaliação superar a do melhor estado encontrado até ao momento.
+3. No final dos reinícios, retorna o melhor estado globalmente observado.
+
+Propriedades:
+- Completude Probabilística: Se cada reinício tiver probabilidade p > 0 de cair na bacia de atração
+  do ótimo global, o número esperado de execuções até ao sucesso é 1/p, aproximando-se da completude
+  à medida que max_reinicios aumenta.
+*/
+
 use crate::{
     algoritmos::hill_climb::{HCStats, hill_climb, hill_climb_with_stats},
     ambiente::{Estado, Problema},
 };
 
+/**
+Executa o algoritmo Hill Climbing com Reinício Aleatório sobre o problema fornecido.
+
+Realiza uma execução inicial seguida de até max_reinicios reinícios independentes de hill_climb,
+parando antecipadamente caso solucao seja satisfeito. Retorna o melhor estado encontrado.
+*/
 pub fn hill_climb_restart<E: Estado>(problema: &impl Problema<E>, max_reinicios: u32) -> E {
     // Rust precisa do estado inicializado dado que a descrição do algoritmo nos slides contem um path onde melhor_estado pode nunca ser inicializado
     let mut melhor_estado = hill_climb(problema);
@@ -25,12 +53,23 @@ pub fn hill_climb_restart<E: Estado>(problema: &impl Problema<E>, max_reinicios:
     return melhor_estado;
 }
 
+/**
+Estrutura de estatísticas recolhidas durante a execução de hill_climb_restart_with_stats.
+*/
 #[derive(Debug, Clone)]
 pub struct HCRStats<E: Estado> {
+    /// Estatísticas individuais (HCStats) de cada execução de Hill Climbing (execução inicial mais reinícios).
     pub seq_reinicios: Vec<HCStats<E>>,
+    /// Número efetivo de reinícios executados após a subida inicial (pode ser inferior a max_reinicios se uma solução for encontrada antes).
     pub n_reinicios: u32,
 }
 
+/**
+Executa o algoritmo Hill Climbing com Reinício Aleatório registando estatísticas de cada reinício.
+
+Apresenta comportamento idêntico a hill_climb_restart, retornando o tuplo (melhor_estado, stats)
+com o histórico completo das subidas realizadas em HCRStats.
+*/
 pub fn hill_climb_restart_with_stats<E: Estado>(
     problema: &impl Problema<E>,
     max_reinicios: u32,

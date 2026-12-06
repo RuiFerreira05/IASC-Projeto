@@ -1,7 +1,42 @@
+/*!
+Implementação da meta-heurística de Recozimento Simulado (Simulated Annealing).
+
+Fundamentação Teórica:
+
+Inspirado no processo metalúrgico de recozimento (annealing), o Simulated Annealing combina a
+eficiência do Hill Climbing com a capacidade de escapar a ótimos locais através da aceitação
+probabilística de movimentos que degradam temporariamente a função objetivo.
+
+Em cada passo t in [0, t_max):
+1. Calcula a temperatura corrente T = f_T(t) através do escalonamento de arrefecimento (cooling schedule).
+2. Seleciona aleatoriamente um único sucessor s' em N(s). Se s' for solução, termina de imediato.
+3. Calcula a variação de qualidade (energia):
+       ΔE = f(s') - f(s)
+4. Critério de Aceitação de Metropolis:
+   - Se ΔE > 0 (melhoria), o movimento é aceite com probabilidade 1.
+   - Caso contrário (ΔE <= 0), o movimento é aceite com probabilidade:
+         P(ΔE, T) = exp(ΔE / T)
+
+Propriedades:
+- Com T elevado (início da procura), o algoritmo aceita frequentemente piórias, promovendo exploração global.
+- À medida que T -> 0+, exp(ΔE / T) -> 0 para ΔE < 0, fazendo o algoritmo convergir
+  para um comportamento essencialmente guloso (aproveitamento / exploitation).
+*/
+
 use rand::{random, seq::IndexedRandom};
 
 use crate::ambiente::{Estado, Problema};
 
+/**
+Executa o algoritmo Simulated Annealing sobre o problema fornecido.
+
+Parâmetros:
+- problema: Formulação do problema de procura local.
+- f_T: Função de escalonamento de temperatura f_T(t) que recebe a iteração t e retorna a temperatura T > 0.
+- t_max: Número máximo de iterações (passos de arrefecimento) a executar.
+
+Retorna a solução encontrada (caso seja atingida antes de t_max) ou o último estado aceite.
+*/
 pub fn simulated_annealing<E: Estado>(
     problema: &impl Problema<E>,
     #[allow(non_snake_case)] f_T: fn(u32) -> f64,
@@ -34,15 +69,29 @@ pub fn simulated_annealing<E: Estado>(
     return estado;
 }
 
+/**
+Estrutura de estatísticas recolhidas durante a execução de simulated_annealing_with_stats.
+*/
 #[derive(Debug, Clone)]
 pub struct SAStats<E: Estado> {
+    /// Sequência de estados aceites ao longo da execução (incluindo o estado inicial).
     pub seq_estados: Vec<E>,
+    /// Sequência de valores de temperatura T = f_T(t) registados em cada iteração executada.
     pub seq_temperaturas: Vec<f64>,
+    /// Número total de movimentos aceites que melhoraram estritamente a avaliação (ΔE > 0) ou atingiram a solução.
     pub n_aceites_melhor: u32,
+    /// Número total de movimentos aceites que pioraram estritamente a avaliação (ΔE < 0).
     pub n_aceites_pior: u32,
+    /// Número total de sucessores rejeitados pelo critério de Metropolis.
     pub n_rejeicoes: u32,
 }
 
+/**
+Executa o algoritmo Simulated Annealing registando estatísticas detalhadas de aceitação e arrefecimento.
+
+Apresenta comportamento idêntico a simulated_annealing, retornando o tuplo (estado_final, stats)
+com a trajetória de estados, perfil de temperatura e contagens de aceites/rejeições em SAStats.
+*/
 pub fn simulated_annealing_with_stats<E: Estado>(
     problema: &impl Problema<E>,
     #[allow(non_snake_case)] f_T: fn(u32) -> f64,
