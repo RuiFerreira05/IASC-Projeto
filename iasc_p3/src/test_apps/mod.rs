@@ -6,4 +6,5 @@ permitindo avaliar e comparar o desempenho e as estatísticas de convergência
 dos diferentes algoritmos da biblioteca.
 */
 
+pub mod problema_dungeon;
 pub mod problema_rainha;

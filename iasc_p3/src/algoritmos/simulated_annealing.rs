@@ -23,6 +23,8 @@ Propriedades:
   para um comportamento essencialmente guloso (aproveitamento / exploitation).
 */
 
+use std::fmt;
+
 use rand::{random, seq::IndexedRandom};
 
 use crate::ambiente::{Estado, Problema};
@@ -84,6 +86,23 @@ pub struct SAStats<E: Estado> {
     pub n_aceites_pior: u32,
     /// Número total de sucessores rejeitados pelo critério de Metropolis.
     pub n_rejeicoes: u32,
+}
+
+impl<E: Estado> fmt::Display for SAStats<E> {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let temp_ini = self.seq_temperaturas.first().copied().unwrap_or(0.0);
+        let temp_fim = self.seq_temperaturas.last().copied().unwrap_or(0.0);
+        write!(
+            f,
+            "Stats [Simulated Annealing] -> iterações: {}, aceites (+): {}, aceites (-): {}, rejeições: {}, T: {:.4} -> {:.4}",
+            self.seq_temperaturas.len(),
+            self.n_aceites_melhor,
+            self.n_aceites_pior,
+            self.n_rejeicoes,
+            temp_ini,
+            temp_fim
+        )
+    }
 }
 
 /**

@@ -19,3 +19,16 @@ pub mod hill_climb;
 pub mod hill_climb_estocastico;
 pub mod hill_climb_restart;
 pub mod simulated_annealing;
+
+pub enum Algoritmos {
+    /// Hill Climbing padrão (Steepest-Ascent).
+    HillClimb,
+    /// Hill Climbing Estocástico (escolha uniforme entre todos os sucessores melhorantes).
+    HillClimbEstocastico,
+    /// Hill Climbing Estocástico Único (First-Choice).
+    HCEUnico,
+    /// Hill Climbing com Reinício Aleatório, parametrizado pelo número máximo de reinícios `max_reinicios`.
+    HillClimbRestart(u32),
+    /// Simulated Annealing, parametrizado pela função de temperatura `f_T: fn(u32) -> f64` e pelo limite de iterações `t_max`.
+    SimulatedAnnealing(fn(u32) -> f64, u32),
+}

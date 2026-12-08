@@ -15,8 +15,9 @@ A biblioteca expõe três módulos principais através de `src/lib.rs`:
   - **`hce_unico`**: Implementa o *Hill Climbing* Estocástico Único (*First-Choice Hill Climbing*), baralhando a vizinhança e transitando imediatamente para o primeiro sucessor melhorante encontrado. Inclui `HCEUnicoStats` com `seq_estados` e o total de avaliações efetuadas (`n_avaliacoes`).
   - **`hill_climb_restart`**: Implementa o *Hill Climbing* com Reinício Aleatório (*Random-Restart Hill Climbing*), executando uma subida inicial seguida de até `max_reinicios` execuções independentes de `hill_climb` com paragem antecipada ao atingir `solucao`. Inclui `HCRStats` com `seq_reinicios` (`Vec<HCStats<E>>`) e `n_reinicios`.
   - **`simulated_annealing`**: Implementa o Recozimento Simulado (*Simulated Annealing*), aceitando movimentos de melhoria (ΔE > 0) e permitindo aceitar movimentos de degradação com probabilidade de Metropolis P(ΔE, T) = exp(ΔE / T), regida por uma função de temperatura f_T(t) até `t_max` iterações. Inclui `SAStats` com `seq_estados`, `seq_temperaturas`, `n_aceites_melhor`, `n_aceites_pior` e `n_rejeicoes`.
-- **`test_apps`**: Disponibiliza aplicações de demonstração e validação sobre problemas clássicos de otimização:
-  - **`problema_rainha`**: Modela o Problema das N-Rainhas (*N-Queens Problem*) numa grelha `max_x` × `max_y` (uma rainha por coluna, avaliando o simétrico do total de colisões horizontais, diagonais e antidiagonais). Expõe o enum `Algoritmos` e a função `problema_rainha(...)` com visualização ASCII do tabuleiro e exibição das estatísticas de execução.
+- **`test_apps`**: Disponibiliza aplicações de demonstração e validação sobre problemas de otimização:
+  - **`problema_dungeon`**: Modela um Gerador Procedural de Dungeons (*Dungeon Generator*) numa grelha `largura` × `altura`, posicionando `num_salas` salas retangulares de forma a minimizar sobreposições, quadrantes vazios e comprimento excedente da Árvore Geradora Mínima (MST). Expõe a função `problema_dungeon(...)` com renderização ASCII da masmorra e exibição das estatísticas de execução.
+  - **`problema_rainha`**: Modela o Problema das N-Rainhas (*N-Queens Problem*) numa grelha `max_x` × `max_y` (uma rainha por coluna, avaliando o simétrico do total de colisões horizontais, diagonais e antidiagonais). Expõe a função `problema_rainha(...)` com visualização ASCII do tabuleiro e exibição das estatísticas de execução.
 
 ## Exemplo de Utilização
 
@@ -47,27 +48,32 @@ println!(
 
 ## Como correr a aplicação exemplo
 
-A biblioteca possui uma aplicação exemplo em `src/main.rs` que executa o Problema das N-Rainhas.
-Para correr esta aplicação com o toolchain Rust presente no sistema, basta executar o seguinte comando a partir da pasta `iasc_p3`:
+A biblioteca possui uma aplicação exemplo em `src/main.rs` que executa o Gerador Procedural de Dungeons (`problema_dungeon`). A execução desta aplicação pode ser feita de duas formas:
+
+### Com o toolchain Rust instalado (ou `cargo`)
+
+Para correr a aplicação a partir da pasta `iasc_p3`:
 
 ```bash
 cargo run
 ```
 
-Ou a partir da raiz do repositório:
-
-```bash
-cargo run --manifest-path iasc_p3/Cargo.toml
-```
-
 A flag `--release` pode ser adicionada para uma execução mais rápida em instâncias de maior dimensão.
+
+### Sem o toolchain Rust instalado
+
+Em caso de não ter o toolchain Rust disponível, encontram-se também disponíveis os binários pré-compilados da aplicação na diretoria `target/release/`:
+
+- Para Linux: `./target/release/iasc_p3`
+- Para Windows: `.\target\release\iasc_p3.exe`
 
 ### Como configurar a aplicação exemplo
 
-Os parâmetros da execução de exemplo são configurados diretamente na chamada a `problema_rainha(...)` nas linhas 13-21 do ficheiro `src/main.rs`:
+Os parâmetros da execução de exemplo são configurados diretamente na chamada a `problema_dungeon(...)` nas linhas 4-11 do ficheiro `src/main.rs`:
 - `algoritmo`: Variante do enum `Algoritmos` (`HillClimb`, `HillClimbEstocastico`, `HCEUnico`, `HillClimbRestart(max_reinicios)` ou `SimulatedAnnealing(f_T, t_max)`).
-- `max_x` e `max_y`: Dimensões do tabuleiro (número de colunas/rainhas e de linhas).
-- `mostrar_tabuleiro`: Booleano que controla a impressão da representação ASCII do tabuleiro final.
+- `largura` e `altura`: Dimensões totais da grelha da Dungeon (em células).
+- `num_salas`: Número de salas retangulares a posicionar no mapa.
+- `mostrar_mapa`: Booleano que controla a impressão da representação ASCII da dungeon final (com corredores MST).
 - `stats`: Booleano que ativa a recolha e apresentação das métricas da variante `*_with_stats`.
 
 ## Como correr os testes

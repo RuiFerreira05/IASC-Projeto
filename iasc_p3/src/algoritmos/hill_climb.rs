@@ -18,6 +18,8 @@ Propriedades:
 - Completude: Não garantida; pode estagnar em máximos locais, planícies (plateaus) ou cristas (ridges).
 */
 
+use std::fmt;
+
 use crate::ambiente::{Estado, Problema};
 
 /**
@@ -57,6 +59,16 @@ pub struct HCStats<E: Estado> {
     /// Sequência ordenada de estados visitados desde o estado inicial até ao ótimo local final.
     /// O número de iterações realizadas corresponde a seq_estados.len().
     pub seq_estados: Vec<E>,
+}
+
+impl<E: Estado> fmt::Display for HCStats<E> {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(
+            f,
+            "Stats [Hill Climb] -> iterações: {}",
+            self.seq_estados.len()
+        )
+    }
 }
 
 /**

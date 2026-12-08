@@ -20,6 +20,8 @@ Propriedades:
   à medida que max_reinicios aumenta.
 */
 
+use std::fmt;
+
 use crate::{
     algoritmos::hill_climb::{HCStats, hill_climb, hill_climb_with_stats},
     ambiente::{Estado, Problema},
@@ -62,6 +64,29 @@ pub struct HCRStats<E: Estado> {
     pub seq_reinicios: Vec<HCStats<E>>,
     /// Número efetivo de reinícios executados após a subida inicial (pode ser inferior a max_reinicios se uma solução for encontrada antes).
     pub n_reinicios: u32,
+}
+
+impl<E: Estado> fmt::Display for HCRStats<E> {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let total_iter: usize = self
+            .seq_reinicios
+            .iter()
+            .map(|s| s.seq_estados.len())
+            .sum();
+        let media_iter = if self.seq_reinicios.is_empty() {
+            0.0
+        } else {
+            total_iter as f64 / self.seq_reinicios.len() as f64
+        };
+        write!(
+            f,
+            "Stats [Hill Climb Restart] -> reinícios: {}, execuções: {}, iterações totais: {} (média/exec: {:.2})",
+            self.n_reinicios,
+            self.seq_reinicios.len(),
+            total_iter,
+            media_iter
+        )
+    }
 }
 
 /**

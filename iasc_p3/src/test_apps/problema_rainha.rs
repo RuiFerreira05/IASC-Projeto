@@ -17,32 +17,15 @@ use std::collections::HashMap;
 
 use crate::{
     algoritmos::{
-        hce_unico::{HCEUnicoStats, hce_unico, hce_unico_with_stats},
-        hill_climb::{HCStats, hill_climb, hill_climb_with_stats},
-        hill_climb_estocastico::{
-            HCEStats, hill_climb_estocastico, hill_climb_estocastico_with_stats,
-        },
-        hill_climb_restart::{HCRStats, hill_climb_restart, hill_climb_restart_with_stats},
-        simulated_annealing::{SAStats, simulated_annealing, simulated_annealing_with_stats},
+        Algoritmos,
+        hce_unico::{hce_unico, hce_unico_with_stats},
+        hill_climb::{hill_climb, hill_climb_with_stats},
+        hill_climb_estocastico::{hill_climb_estocastico, hill_climb_estocastico_with_stats},
+        hill_climb_restart::{hill_climb_restart, hill_climb_restart_with_stats},
+        simulated_annealing::{simulated_annealing, simulated_annealing_with_stats},
     },
     ambiente::{Estado, Problema},
 };
-
-/**
-Seletor do algoritmo de procura local a executar sobre o Problema das N-Rainhas.
-*/
-pub enum Algoritmos {
-    /// Hill Climbing padrão (Steepest-Ascent).
-    HillClimb,
-    /// Hill Climbing Estocástico (escolha uniforme entre todos os sucessores melhorantes).
-    HillClimbEstocastico,
-    /// Hill Climbing Estocástico Único (First-Choice).
-    HCEUnico,
-    /// Hill Climbing com Reinício Aleatório, parametrizado pelo número máximo de reinícios max_reinicios.
-    HillClimbRestart(u32),
-    /// Simulated Annealing, parametrizado pela função de temperatura f_T: fn(u32) -> f64 e pelo limite de iterações t_max.
-    SimulatedAnnealing(fn(u32) -> f64, u32),
-}
 
 /**
 Executa o algoritmo selecionado sobre uma instância do Problema das N-Rainhas e imprime os resultados.
@@ -67,7 +50,7 @@ pub fn problema_rainha(
         Algoritmos::HillClimb => {
             if stats {
                 let (estado, st) = hill_climb_with_stats(&problema);
-                display_hc_stats(&st);
+                println!("{st}");
                 estado
             } else {
                 hill_climb(&problema)
@@ -76,7 +59,7 @@ pub fn problema_rainha(
         Algoritmos::HillClimbEstocastico => {
             if stats {
                 let (estado, st) = hill_climb_estocastico_with_stats(&problema);
-                display_hce_stats(&st);
+                println!("{st}");
                 estado
             } else {
                 hill_climb_estocastico(&problema)
@@ -85,7 +68,7 @@ pub fn problema_rainha(
         Algoritmos::HCEUnico => {
             if stats {
                 let (estado, st) = hce_unico_with_stats(&problema);
-                display_hce_unico_stats(&st);
+                println!("{st}");
                 estado
             } else {
                 hce_unico(&problema)
@@ -94,7 +77,7 @@ pub fn problema_rainha(
         Algoritmos::HillClimbRestart(r) => {
             if stats {
                 let (estado, st) = hill_climb_restart_with_stats(&problema, r);
-                display_hcr_stats(&st);
+                println!("{st}");
                 estado
             } else {
                 hill_climb_restart(&problema, r)
@@ -103,7 +86,7 @@ pub fn problema_rainha(
         Algoritmos::SimulatedAnnealing(f, t) => {
             if stats {
                 let (estado, st) = simulated_annealing_with_stats(&problema, f, t);
-                display_sa_stats(&st);
+                println!("{st}");
                 estado
             } else {
                 simulated_annealing(&problema, f, t)
@@ -116,69 +99,6 @@ pub fn problema_rainha(
     if mostrar_tabuleiro {
         display_board(problema, &estado_solucao.e)
     };
-}
-
-fn display_hc_stats<E: Estado>(stats: &HCStats<E>) {
-    println!(
-        "Stats [Hill Climb] -> iterações: {}",
-        stats.seq_estados.len()
-    );
-}
-
-fn display_hce_stats<E: Estado>(stats: &HCEStats<E>) {
-    let media_validos = if stats.n_sucessores_validos.is_empty() {
-        0.0
-    } else {
-        stats.n_sucessores_validos.iter().sum::<usize>() as f64
-            / stats.n_sucessores_validos.len() as f64
-    };
-    println!(
-        "Stats [Hill Climb Estocástico] -> iterações: {}, média sucessores válidos: {:.2}",
-        stats.seq_estados.len(),
-        media_validos
-    );
-}
-
-fn display_hce_unico_stats<E: Estado>(stats: &HCEUnicoStats<E>) {
-    println!(
-        "Stats [HCE Único] -> iterações: {}, avaliações: {}",
-        stats.seq_estados.len(),
-        stats.n_avaliacoes
-    );
-}
-
-fn display_hcr_stats<E: Estado>(stats: &HCRStats<E>) {
-    let total_iter: usize = stats
-        .seq_reinicios
-        .iter()
-        .map(|s| s.seq_estados.len())
-        .sum();
-    let media_iter = if stats.seq_reinicios.is_empty() {
-        0.0
-    } else {
-        total_iter as f64 / stats.seq_reinicios.len() as f64
-    };
-    println!(
-        "Stats [Hill Climb Restart] -> reinícios: {}, execuções: {}, iterações totais: {} (média/exec: {:.2})",
-        stats.n_reinicios,
-        stats.seq_reinicios.len(),
-        total_iter,
-        media_iter
-    );
-}
-
-fn display_sa_stats<E: Estado>(stats: &SAStats<E>) {
-    let temp_ini = stats.seq_temperaturas.first().copied().unwrap_or(0.0);
-    let temp_fim = stats.seq_temperaturas.last().copied().unwrap_or(0.0);
-    println!(
-        "Stats [Simulated Annealing] -> iterações: {}, aceites (+): {}, aceites (-): {}, rejeições: {}, T: {:.4} -> {:.4}",
-        stats.seq_temperaturas.len(),
-        stats.n_aceites_melhor,
-        stats.n_aceites_pior,
-        stats.n_rejeicoes,
-        temp_ini,
-        temp_fim
-    );
 }
 
 fn display_board(problema: ProblemaRainha, solucao: &[u32]) {

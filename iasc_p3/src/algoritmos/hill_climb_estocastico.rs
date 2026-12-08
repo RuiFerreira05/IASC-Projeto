@@ -19,6 +19,8 @@ Propriedades:
   alcançar melhores ótimos locais do que a versão puramente determinista.
 */
 
+use std::fmt;
+
 use rand::seq::IndexedRandom;
 
 use crate::ambiente::{Estado, Problema};
@@ -61,6 +63,23 @@ pub struct HCEStats<E: Estado> {
     pub seq_estados: Vec<E>,
     /// Número de sucessores válidos (com melhoria estrita) disponíveis em cada iteração.
     pub n_sucessores_validos: Vec<usize>,
+}
+
+impl<E: Estado> fmt::Display for HCEStats<E> {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let media_validos = if self.n_sucessores_validos.is_empty() {
+            0.0
+        } else {
+            self.n_sucessores_validos.iter().sum::<usize>() as f64
+                / self.n_sucessores_validos.len() as f64
+        };
+        write!(
+            f,
+            "Stats [Hill Climb Estocástico] -> iterações: {}, média sucessores válidos: {:.2}",
+            self.seq_estados.len(),
+            media_validos
+        )
+    }
 }
 
 /**

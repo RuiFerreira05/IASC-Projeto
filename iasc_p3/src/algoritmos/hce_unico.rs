@@ -17,6 +17,8 @@ Propriedades:
   quando existem muitos vizinhos melhorantes, mantendo a natureza estocástica da escolha.
 */
 
+use std::fmt;
+
 use rand::seq::SliceRandom;
 
 use crate::ambiente::{Estado, Problema};
@@ -62,6 +64,17 @@ pub struct HCEUnicoStats<E: Estado> {
     pub seq_estados: Vec<E>,
     /// Número total de chamadas efetuadas à função de avaliação avaliar na pesquisa de sucessores melhorantes.
     pub n_avaliacoes: u32,
+}
+
+impl<E: Estado> fmt::Display for HCEUnicoStats<E> {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(
+            f,
+            "Stats [HCE Único] -> iterações: {}, avaliações: {}",
+            self.seq_estados.len(),
+            self.n_avaliacoes
+        )
+    }
 }
 
 /**
